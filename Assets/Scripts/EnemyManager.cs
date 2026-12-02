@@ -72,10 +72,58 @@ public class EnemyManager : MonoBehaviour
 
     //Alert remaining agents when one has died, change their characteristics depending on how many are alive
     //Flight agent is coded differently, action needs to be used
-    void AlertAgents()
+    //Using IAgent interface so i can call the agents uniformly without having to mess with yalls agents scripts
+    void AlertAgents(GameObject deadAgent = null)
     {
-        
+        if (deadAgent != null && Agents.Contains(deadAgent))
+        {
+            Agents.Remove(deadAgent);
+        }
+        if (Agents.Count == 0) return;
+
+        // Finds a far room/waypoint away from the player and scatter the surviving agents
+        Transform farRoom = FindFarRoom();
+        Vector3 targetPos = farRoom != null ? farRoom.position : transform.position;
+
+        foreach (GameObject agentObj in Agents)
+        {
+            if (agentObj.TryGetComponent<IAgent>(out var agent))
+            {
+                agent.SetDestination(targetPos);
+            }
+        }
+
+        if (Agents.Count == 1)
+        {
+            // Last agent alive enters Hunting mode
+            GameObject lastAgentObj = Agents.Last.Value;
+            if (lastAgentObj != null && lastAgentObj.TryGetComponent<IAgent>(out var lastAgent))
+            {
+                lastAgent.StartHunting();
+            }
+        }
+        else if (Agents.Count == 3)
+        {
+            // boost everyone's agents movement speed by 25%
+            foreach (GameObject agentObj in Agents)
+            {
+                if (agentObj.TryGetComponent<IAgent>(out var agent))
+                {
+                    agent.SetSpeedMultiplier(1.25f);
+                }
+            }
+        }
     }
+
+    // this should be in each agents die() method
+    /*
+    if (!gameObject.scene.isLoaded) return;
+
+    if (enemyManager != null)
+    {
+        enemyManager.AlertAgents(this.gameObject);
+    }
+    */
     void FindFarRoom()
     {
         float furthest = 0;
@@ -87,7 +135,7 @@ public class EnemyManager : MonoBehaviour
             {
                 if (Vector3.Distance(Player.transform.position, t.position) > furthest)
                 {
-                    bestChoice = t; furthest = Vector3.Distance(Player.transform.position, t.position)
+                    bestChoice = t; furthest = Vector3.Distance(Player.transform.position, t.position);
                 }
             }
             return bestChoice;
@@ -104,11 +152,11 @@ public class EnemyManager : MonoBehaviour
     //Once the heat meter has maxed out, find the two closest agents and send them to patrol elsewhere
     void HeatAuction()
     {
-        GameObject closestAgent = null
-        GameObject secondClosestAgent = null
+        GameObject closestAgent = null;
+        GameObject secondClosestAgent = null;
 
-        float highestBid
-        float secondHighestBid
+        float highestBid;
+        float secondHighestBid;
 
         for each agent in Agents
         {
