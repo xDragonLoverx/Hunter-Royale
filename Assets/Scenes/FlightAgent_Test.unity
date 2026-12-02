@@ -1023,9 +1023,6 @@ MonoBehaviour:
     m_Bits: 0
   StepSoundRange: 0
   StepTime: 0
-  AttackTime: 0
-  ShotHome: {fileID: 0}
-  Projectile: {fileID: 0}
 --- !u!1 &1623993292 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1864341436278986159, guid: e667dacc4e049c74bbfb716fff14e9db, type: 3}
@@ -1440,20 +1437,12 @@ PrefabInstance:
     m_TransformParent: {fileID: 0}
     m_Modifications:
     - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
-      propertyPath: speed
-      value: 7
-      objectReference: {fileID: 0}
-    - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: player
       value: 
       objectReference: {fileID: 1601767391}
     - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: behavior
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
-      propertyPath: turnSpeed
-      value: 7.5
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: playerTransform
@@ -1461,7 +1450,7 @@ PrefabInstance:
       objectReference: {fileID: 1601767393}
     - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: obstacleDistance
-      value: 1.5
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: wallLayer.m_Bits
@@ -1473,7 +1462,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6321487225071840605, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 45.98
+      value: 12
       objectReference: {fileID: 0}
     - target: {fileID: 6321487225071840605, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: m_LocalPosition.y
