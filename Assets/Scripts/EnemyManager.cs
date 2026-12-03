@@ -53,13 +53,26 @@ public class EnemyManager : MonoBehaviour
     //if those agents also have line of sight, increment the meter more
     void CheckRadius()
     {
+        // Reset heat values so it doesn't keep adding
+        HeatValue = 0;
+
         foreach (GameObject agent in Agents)
         {
+            if (agent == null) // Skips over any agent that may not be existing anymore
+            {
+                continue;
+            }
+
+            // calculation
             float distanceToPlayer = Vector3.Distance(agent.transform.position, PlayerPos);
+
             if (distanceToPlayer <= heatRadius)
             {
                 HeatValue++;
             }
+
+
+            // Line of Sight
             if (Physics.Raycast(agent.transform.position, Vector3.Normalize(PlayerPos - agent.transform.position), out RaycastHit hit, heatRadius, SightLayer))
             {
                 if (hit.collider.gameObject.layer == 10)
@@ -124,22 +137,48 @@ public class EnemyManager : MonoBehaviour
         enemyManager.AlertAgents(this.gameObject);
     }
     */
-    void FindFarRoom()
-    {
-        float furthest = 0;
-        Transform bestChoice = CurrentWaypoint;
 
-        foreach (Transform t in Waypoints)
+
+    // Finding furthest path from player
+    Transform FindFarRoom()
+    {
+
+        // Start at 0 b/c nothing checked yet
+        float furthest = 0f;
+
+        // Find player position as ref for far room 
+        Vector3 playerPos = PlayerPos;
+
+        Transform bestChoice = null; // Actual pos info for sending agent to
+
+        // Searching through each
+        foreach (GameObject waypoint in Waypoints)
         {
-            if (t != CurrentWaypoint)
+
+            // in case a waypoint is missing? shrug
+            if (waypoint == null)
             {
-                if (Vector3.Distance(Player.transform.position, t.position) > furthest)
-                {
-                    bestChoice = t; furthest = Vector3.Distance(Player.transform.position, t.position);
-                }
+                continue;
             }
-            return bestChoice;
+
+
+            // Collect transform of curr waypoint
+            Transform t = waypoint.transform;
+
+            // The distance calculation using player pos and the waypoint being compared in the foreach loop
+            float distance = Vector3.Distance(playerPos, t.position);
+
+            // comparisons and updates based on furthest and best choice against previous waypoints checked
+            if (distance > furthest)
+            {
+                bestChoice = t;
+
+                furthest = distance;
+            }
+    
         }
+        // Returns farthest after cycling through list
+        return bestChoice;
 
     }
 
@@ -155,55 +194,70 @@ public class EnemyManager : MonoBehaviour
         GameObject closestAgent = null;
         GameObject secondClosestAgent = null;
 
-        float highestBid;
-        float secondHighestBid;
+        float highestBid = 0f;
+        float secondHighestBid = 0f;
 
-        for each agent in Agents
+        // Iterates through each
+        foreach (GameObject agent in Agents)
         {
-            float distanceToPlayer = Vector3.Distance(agent.pos, PlayerPos)
-   
-            // Only agents affecting heat are bidding
-            if (distanceToPlayer <= HeatRadius)
+            // Skip for agents that aren't in anymore
+            if (agent == null)
             {
-                float bid = 0
-                bid += HeatRadius - distanceToPlayer // closer = more points
+                continue;
+            }
 
-                if (distanceToPlayer < closestBid)
+            // Calculation agent vs player
+            float distanceToPlayer = Vector3.Distance(agent.transform.position, PlayerPos);
+   
+
+            // Only agents affecting heat are bidding
+            if (distanceToPlayer <= heatRadius)
+            {
+
+                float bid = heatRadius - distanceToPlayer; // closer = more points
+                
+                // Seeing which has highest bid
+                if (bid > highestBid)
                 {
                     // Previous closest becomes 2nd closest
-                    secondHighesttBid = HighestBid
-                    secondClosestAgent = closestAgent
+                    secondHighestBid = highestBid;
+                    secondClosestAgent = closestAgent;
 
                     // Assigning closest agent
-                    highestBid = bid
-                    closestAgent = agent
-
-                else if (bid > secondHighestBid)
+                    highestBid = bid;
+                    closestAgent = agent;
+                }
+                else if (bid > secondHighestBid) // For 2nd highest bid
                 {
-                    secondHighestBid = bid
-                    secondClosestAgent = agent
+                    secondHighestBid = bid;
+                    secondClosestAgent = agent;
                 }
 
-                }
+            }
 
         }
 
-         // Finding far rooms
-        Transform firstFarRoom = FindFarRoom()
+        // Finding far rooms
+        Transform firstFarRoom = FindFarRoom(); //
 
-        // Finding next far room
-        Transform secondFarRoom = findFarRoom()
-
-        if (closestAgent != null)
+        // sent to highest bidder
+        if (closestAgent != null && firstFarRoom != null)
         {
-            closestAgent.SetDestination(firstFarRoom)
-        }
-    
-        if (secondClosestAgent != null)
-        {
-            secondClosestAgent.SetDestination(secondFarRoom)
+            if (closestAgent.TryGetComponent<IAgent>(out var agent))
+            {
+                agent.SetDestination(firstFarRoom.position);
+            }
         }
 
+        // Finding 2nd far room
+        Transform secondFarRoom = FindFarRoom();
+
+        if (secondClosestAgent != null && secondFarRoom != null)
+        {
+            if (secondClosestAgent.TryGetComponent<IAgent>(out var agent))
+            {
+                agent.SetDestination(secondFarRoom.position);
+            }
         }
 
     }
