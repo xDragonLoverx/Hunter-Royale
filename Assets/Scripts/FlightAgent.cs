@@ -2,21 +2,32 @@ using UnityEngine;
 
 /*
 TODO:
-ACCOUNT FOR WALLS WHEN MOVING (DONE SORT OF)
-Finish searching for player (DONE)
-Finish FindHidingSpot and Hunted scripts (DONE)
-Integrate script with main to fix conflicts
+Update movement code so that agent doesn't get stuck
+make sure that agent works
 */
 public enum Behavior{Hunted, Hunting, Wandering}
 
 public class FlightAgent : MonoBehaviour, IAgent
 {
+    [Header("Agent Behavior")]
     [SerializeField] Behavior behavior;
-    Rigidbody rb;
+
+    [Header("Agent Movement")]
     [SerializeField] float speed;
+    [SerializeField] float detectionRange;
+    [SerializeField] float lookAheadDistance = 2f;
+    [SerializeField] float agentRadius = 0.4f;
     [SerializeField] float turnSpeed = 5f;
+    [SerializeField] LayerMask wallLayer;
+    float distance;
+    Rigidbody rb;
+
+    
+    Vector3 destination;
+    [Header("Player Detection")]
     [SerializeField] GameObject player;
     [SerializeField] Transform playerTransform;
+    [Header("Agent Cooldowns and Checks")]
     [SerializeField] float leapStrength;
     [SerializeField] float restCDTime;
     [SerializeField] float detectionRange;
@@ -27,8 +38,6 @@ public class FlightAgent : MonoBehaviour, IAgent
     public bool DoesPlayerHaveWeapon;
     float restingTime;
     bool isResting;
-    float distance;
-    Vector3 destination;
     bool foundHidingSpot;
 
     // Progress: Should be good
@@ -73,7 +82,6 @@ public class FlightAgent : MonoBehaviour, IAgent
         if (!foundHidingSpot)
         {
             destination = findHidingSpot(transform.position);
-            MoveToDestination(destination);
         }
         MoveToDestination(destination);
         distance = Vector3.Distance(transform.position, destination);
@@ -91,7 +99,7 @@ public class FlightAgent : MonoBehaviour, IAgent
     {
         distance = Vector3.Distance(transform.position, playerTransform.position);
         //if it gets too far from the player
-        if(distance >= 30f)
+        if(distance >= 50f)
         {
             ToggleBehavior(Behavior.Wandering);
         }
@@ -122,7 +130,7 @@ public class FlightAgent : MonoBehaviour, IAgent
         }
         MoveToDestination(destination);
         distance = Vector3.Distance(transform.position, destination);
-        if(distance <= 2f)
+        if(distance <= 5f)
         {
             //Debug.Log("Reached Distance");
             ToggleRest();
@@ -186,7 +194,7 @@ public class FlightAgent : MonoBehaviour, IAgent
                     }
                     else
                     {
-                        Debug.Log("Hit ground: " + hit.point);
+                        //Debug.Log("Hit ground: " + hit.point);
                         candidate = hit.point;
                         pathDistance = Vector3.Distance(transform.position, candidate);
                     }
@@ -200,7 +208,7 @@ public class FlightAgent : MonoBehaviour, IAgent
                 }
             }
         }
-        //Debug.Log(bestPos);
+        Debug.Log("Best Postition: " + bestPos);
         foundHidingSpot = true;
         return bestPos;
     }
@@ -211,54 +219,80 @@ public class FlightAgent : MonoBehaviour, IAgent
         Vector3 targetDir = destination - transform.position;
         targetDir.y = 0f;
 
+        if (targetDir.sqrMagnitude < 0.01f)
+            return;
+
         targetDir.Normalize();
 
         Vector3 origin = transform.position + Vector3.up * 0.5f;
-        Vector3 leftDir = Quaternion.Euler(0f, -avoidAngle, 0f) * targetDir;
-        Vector3 rightDir = Quaternion.Euler(0f, avoidAngle, 0f) * targetDir;
 
-        //drawing some debug rays to help see what is causing wall stuck
-        bool blockedForward = Physics.Raycast(origin, targetDir, out RaycastHit forwardHit, obstacleDistance, wallLayer);
-        //Debug.DrawRay(origin, targetDir, Color.red, 0.1f);
-        bool blockedLeft = Physics.Raycast(origin, leftDir, out RaycastHit leftHit, obstacleDistance, wallLayer);
-        //Debug.DrawRay(origin, leftDir, Color.green, 0.1f);
-        bool blockedRight = Physics.Raycast(origin, rightDir, out RaycastHit rightHit, obstacleDistance, wallLayer);
-        //Debug.DrawRay(origin, rightDir, Color.blue, 0.1f);
-
-        Vector3 moveDir = targetDir;
-
-        //issue may exist in here because raycasts may not be returning correct logic?
-        if (blockedForward)
+        float[] angles =
         {
-            if (!blockedLeft && !blockedRight)
+            0f, -30f, 30f, -60f, 60f,
+            -90f, 90f, -135f, 135f, 180f
+        };
+
+        Vector3 bestDirection = Vector3.zero;
+        float bestScore = float.NegativeInfinity;
+
+        foreach (float angle in angles)
+        {
+            Vector3 direction = Quaternion.Euler(0f, angle, 0f) * targetDir;
+
+            bool blocked = Physics.SphereCast(origin, agentRadius, direction, out RaycastHit hit, lookAheadDistance, wallLayer);
+
+            Debug.DrawRay(
+                origin,
+                direction * lookAheadDistance,
+                blocked ? Color.red : Color.green
+            );
+
+            if (blocked)
+                continue;
+
+            // How much closer would this direction bring us?
+            Vector3 possiblePosition =
+                transform.position + direction * speed * Time.deltaTime;
+
+            float currentDistance =
+                Vector3.Distance(transform.position, destination);
+
+            float newDistance =
+                Vector3.Distance(possiblePosition, destination);
+
+            float score = currentDistance - newDistance;
+
+            // Small preference for continuing in the current direction
+            score += Vector3.Dot(transform.forward, direction) * 0.2f;
+
+            // Small randomness to prevent repetitive movement patterns
+            score += Random.Range(0f, 0.05f);
+
+            if (score > bestScore)
             {
-                moveDir = leftHit.distance > rightHit.distance ? leftDir : rightDir;
-            }
-            else if (!blockedLeft)
-            {
-                moveDir = leftDir;
-            }
-            else if (!blockedRight)
-            {
-                moveDir = rightDir;
-            }
-            else
-            {
-                moveDir = Vector3.ProjectOnPlane(targetDir, forwardHit.normal).normalized;
+                bestScore = score;
+                bestDirection = direction;
             }
         }
 
-        transform.position += moveDir * speed * Time.deltaTime;
-
-        //rotates agent towards destination
-        if (moveDir.sqrMagnitude > 0.01f)
+        if (bestDirection == Vector3.zero)
         {
-            Quaternion targetRotation = Quaternion.LookRotation(moveDir, Vector3.up);
-
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSpeed * Time.deltaTime);
+            // No available direction: stop and let recovery handle it
+            return;
         }
+
+        Quaternion targetRotation =
+            Quaternion.LookRotation(bestDirection, Vector3.up);
+
+        transform.rotation = Quaternion.Slerp(
+            transform.rotation,
+            targetRotation,
+            turnSpeed * Time.deltaTime
+        );
+
+        transform.position += bestDirection * speed * Time.deltaTime;
     }
-    
+  
     //Progress: Should be done. Will want to make sure the bool value changes
     void SearchPlayer()
     {
@@ -298,6 +332,7 @@ public class FlightAgent : MonoBehaviour, IAgent
         destination = targetPositon;
         MoveToDestination(destination);
     }
+}
     public void SetSpeedMultiplier(float multiplier)
     {
         speed *= multiplier;
