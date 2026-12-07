@@ -131,7 +131,7 @@ public class PlayerMovement : MonoBehaviour
             }
             if (c.transform.parent.gameObject.name == "FawnAgent")
             {
-                c.transform.parent.gameObject.GetComponent<FawnAgent>().Alert(transform);
+                c.transform.parent.gameObject.GetComponent<IAgent>().SetDestination(transform.position);
             }
         }
     }
