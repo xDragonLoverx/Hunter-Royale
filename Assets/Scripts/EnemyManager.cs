@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.ComponentModel;
 using UnityEngine;
 
 public class EnemyManager : MonoBehaviour
@@ -185,7 +186,37 @@ public class EnemyManager : MonoBehaviour
     //When the player gets too close to the weapon, find the closest agent to the weapon and bring them there
     void HerdingAuction()
     {
+        GameObject closestAgent = null;
 
+        float highestBid = 0f;
+        float ClosestDistance = float.PositiveInfinity;
+
+        foreach (GameObject agent in Agents)
+        {
+            if(agent == null) continue;
+
+            float distanceToWeapon = Vector3.Distance(agent.transform.position, WeaponPos);
+
+            if(distanceToWeapon <= ClosestDistance)
+            {
+                float bid = distanceToWeapon;
+                ClosestDistance = distanceToWeapon;
+                if(bid > highestBid)
+                {
+                    highestBid = bid;
+                    closestAgent = agent;
+                    Debug.Log("Herding Auction chose " + agent);
+                }
+            }
+        }
+
+        if (closestAgent != null)
+        {
+            if (closestAgent.TryGetComponent<IAgent>(out var agent))
+            {
+                agent.SetDestination(WeaponPos);
+            }
+        }
     }
 
     //Once the heat meter has maxed out, find the two closest agents and send them to patrol elsewhere
@@ -262,7 +293,7 @@ public class EnemyManager : MonoBehaviour
 
     }
 
-    //When player acquires the weapon and begins hunting the agent, update the enemy manager’s state
+    //When player acquires the weapon and begins hunting the agent, update the enemy managerï¿½s state
     public void SetPlayerHunting(bool isHunting) 
     {
         PlayerIsHunting = isHunting;
