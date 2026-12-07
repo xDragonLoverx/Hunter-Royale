@@ -26,10 +26,9 @@ public class FightAgent : MonoBehaviour
     [SerializeField] LayerMask destructibleObstacleLayerMask;
 
     Transform player;
-    FightAgentNode currentNode;
-    List<FightAgentNode> currentPath = new List<FightAgentNode>();
-    List<FightAgentNode> allNodes = new List<FightAgentNode>();
     List<Vector3> pointsOfInterest = new List<Vector3>();
+    List<FightAgentNode> allNodes = new List<FightAgentNode>();
+    List<FightAgentNode> currentPath = new List<FightAgentNode>();
 
     //  --VALUES--
 
@@ -86,10 +85,10 @@ public class FightAgent : MonoBehaviour
         switch (currentBehavior)
         {
             case FightAgentBehavior.Roaming:
-                //StartCoroutine(Roam());
+                StartCoroutine(Roam());
                 break;
             case FightAgentBehavior.Investigating:
-                //StartCoroutine(Investigate());
+                StartCoroutine(Investigate());
                 break;
             case FightAgentBehavior.Chasing:
                 Chase();
@@ -103,47 +102,47 @@ public class FightAgent : MonoBehaviour
         }
         StartCoroutine(LookAtTarget(placeToLookAt));
 
-        //if (currentPath.Count > 0)
-        //{
-        //    transform.position = Vector3.MoveTowards(transform.position, new Vector3(currentPath[0].transform.position.x, 0f, currentPath[0].transform.position.z), 3 * Time.deltaTime);
-        //    if (Vector3.Distance(transform.position, currentPath[0].transform.position) <= 0.1f)
-        //    {
-        //        currentPath.RemoveAt(0);
-        //    }
-        //}
-        //else
-        //{
-        //    currentPath = CreatePath();
-        //}
+        if (currentPath.Count > 0)
+        {
+            transform.position = Vector3.MoveTowards(transform.position, new Vector3(currentPath[0].transform.position.x, 0f, currentPath[0].transform.position.z), MOVESPEED * Time.deltaTime);
+            if (Vector3.Distance(transform.position, currentPath[0].transform.position) <= 0.1f)
+            {
+                currentPath.RemoveAt(0);
+            }
+        }
+        else
+        {
+            currentPath = CreatePath();
+        }
     }
 
     //  ===CUSTOM METHODS===
 
     //  -Behavior-
 
-    //IEnumerator Roam()
-    //{
-    //    if (Vector3.Distance(transform.position, targetDestination) <= 0.1f)
-    //    {
-    //        yield return new WaitForSeconds(UnityEngine.Random.Range(MINIDLETIME, MAXIDLETIME));
-    //        targetDestination = allNodes[UnityEngine.Random.Range(0, allNodes.Count)].transform.position;
-    //    }
-    //}
-    //IEnumerator Investigate()
-    //{
-    //    if(pointsOfInterest.Count > 0)
-    //    {
-    //        if(Vector3.Distance(transform.position, pointsOfInterest[0]) <= 0.1f)
-    //        {
-    //            pointsOfInterest.RemoveAt(0);
-    //            yield return new WaitForSeconds(UnityEngine.Random.Range(MINIDLETIME, MAXIDLETIME));
-    //        }
-    //    }
-    //    else
-    //    {
-    //        currentBehavior = FightAgentBehavior.Roaming;
-    //    }
-    //}
+    IEnumerator Roam()
+    {
+        if (Vector3.Distance(transform.position, targetDestination) <= 0.1f)
+        {
+            yield return new WaitForSeconds(UnityEngine.Random.Range(MINIDLETIME, MAXIDLETIME));
+            targetDestination = allNodes[UnityEngine.Random.Range(0, allNodes.Count)].transform.position;
+        }
+    }
+    IEnumerator Investigate()
+    {
+        if (pointsOfInterest.Count > 0)
+        {
+            if (Vector3.Distance(transform.position, pointsOfInterest[0]) <= 0.1f)
+            {
+                pointsOfInterest.RemoveAt(0);
+                yield return new WaitForSeconds(UnityEngine.Random.Range(MINIDLETIME, MAXIDLETIME));
+            }
+        }
+        else
+        {
+            currentBehavior = FightAgentBehavior.Roaming;
+        }
+    }
     void Chase()
     {
         if (canSeePlayer)
@@ -194,87 +193,66 @@ public class FightAgent : MonoBehaviour
 
     //  -Navigation-
 
-    //List<FightAgentNode> CreatePath()
-    //{
-    //    //  -Starting Node Setup-
-    //    FightAgentNode startingNode = allNodes[0];
-    //    float shortestDistance = float.MaxValue;
-    //    foreach(FightAgentNode node in allNodes)
-    //    {
-    //        float distanceToMeasure = Vector3.Distance(transform.position, node.transform.position);
-    //        if(distanceToMeasure < shortestDistance)
-    //        {
-    //            startingNode = node;
-    //            shortestDistance = distanceToMeasure;
-    //        }
-    //    }
-    //    //  -Ending Node Setup-
-    //    FightAgentNode endingNode = allNodes[0];
-    //    shortestDistance = float.MaxValue;
-    //    foreach(FightAgentNode node in allNodes)
-    //    {
-    //        float distanceToMeasure = Vector3.Distance(targetDestination, node.transform.position);
-    //        if(distanceToMeasure < shortestDistance && node != startingNode)
-    //        {
-    //            endingNode = node;
-    //            shortestDistance = distanceToMeasure;
-    //        }
-    //    }
-    //    //  -Pathfinding Setup-
-    //    List<FightAgentNode> openSet = new List<FightAgentNode>();
-    //    foreach(FightAgentNode node in allNodes)
-    //    {
-    //        node.OnSetGScore?.Invoke(float.MaxValue);
-    //    }
-    //    startingNode.OnSetGScore?.Invoke(0f);
-    //    startingNode.OnSetHScore?.Invoke(Vector3.Distance(startingNode.transform.position, endingNode.transform.position));
-    //    openSet.Add(startingNode);
-    //    //  -Pathfinding Algorithm-
-    //    while(openSet.Count > 0)
-    //    {
-    //        int lowestFScoreIndex = 0;
-    //        foreach(FightAgentNode node in openSet)
-    //        {
-    //            if (openSet[openSet.IndexOf(node)].FScore < openSet[lowestFScoreIndex].FScore)
-    //            {
-    //                lowestFScoreIndex = openSet.IndexOf(node);
-    //            }
-    //        }
-    //        FightAgentNode currentNode = openSet[lowestFScoreIndex];
-    //        openSet.Remove(currentNode);
-    //        if(currentNode == endingNode)
-    //        {
-    //            List<FightAgentNode> newPath = new List<FightAgentNode>();
-    //            newPath.Insert(0, endingNode);
-    //            while (currentNode != startingNode)
-    //            {
-    //                currentNode = currentNode.CameFrom;
-    //                newPath.Add(currentNode);
-    //            }
-    //            newPath.Reverse();
-    //            foreach(FightAgentNode node in newPath)
-    //            {
-    //                currentPath.Add(node);
-    //            }
-    //            return newPath;
-    //        }
-    //        foreach(FightAgentNode connectedNode in currentNode.ConnectedNodes)
-    //        {
-    //            float heldGScore = currentNode.GScore + Vector3.Distance(currentNode.transform.position, connectedNode.transform.position);
-    //            if(heldGScore < currentNode.GScore)
-    //            {
-    //                connectedNode.OnSetCameFrom?.Invoke(currentNode);
-    //                connectedNode.OnSetGScore?.Invoke(heldGScore);
-    //                connectedNode.OnSetHScore?.Invoke(Vector3.Distance(connectedNode.transform.position, endingNode.transform.position));
-    //                if (!openSet.Contains(connectedNode))
-    //                {
-    //                    openSet.Add(connectedNode);
-    //                }
-    //            }
-    //        }
-    //    }
-    //    return null;
-    //}
+    List<FightAgentNode> CreatePath(FightAgentNode startNode, FightAgentNode endNode)
+    {
+        //  -Setup-
+        foreach(FightAgentNode node in allNodes)
+        {
+            node.OnSetGScore?.Invoke(float.MaxValue);
+            node.OnSetHScore?.Invoke(Math.Abs(Vector3.Distance(node.transform.position, endNode.transform.position)));
+            node.OnSetCameFrom?.Invoke(null);
+        }
+        startNode.OnSetGScore?.Invoke(0f);
+        List<FightAgentNode> openSet = new List<FightAgentNode>() {startNode};
+        List<FightAgentNode> closedSet = new List<FightAgentNode>();
+        //  -Algorithm-
+        while(openSet.Count > 0)
+        {
+            FightAgentNode currentNode = openSet[0];
+            float lowestFScore = float.MaxValue;
+            for(int i = 0; i < openSet.Count; i++)
+            {
+                if (openSet[i].FScore < lowestFScore)
+                {
+                    lowestFScore = openSet[i].FScore;
+                    currentNode = openSet[i];
+                }
+            }
+            if(currentNode == endNode)
+            {
+                List<FightAgentNode> path = new List<FightAgentNode>() {currentNode};
+                while(currentNode.CameFrom  != null)
+                {
+                    currentNode = currentNode.CameFrom;
+                    path.Insert(0, currentNode);
+                }
+                return path;
+            }
+            openSet.Remove(currentNode);
+            closedSet.Add(currentNode);
+            foreach(FightAgentNode connectedNode in currentNode.ConnectedNodes)
+            {
+                if (closedSet.Contains(connectedNode))
+                {
+                    continue;
+                }
+                float newGScore = currentNode.GScore + Math.Abs(Vector3.Distance(connectedNode.transform.position, currentNode.transform.position));
+                if (!openSet.Contains(connectedNode))
+                {
+                    openSet.Add(connectedNode);
+                }
+                else if (newGScore >= connectedNode.GScore)
+                {
+                    continue;
+                }
+                connectedNode.OnSetCameFrom?.Invoke(currentNode);
+                connectedNode.OnSetGScore?.Invoke(newGScore);
+                connectedNode.OnSetHScore?.Invoke(Math.Abs(Vector3.Distance(connectedNode.transform.position, endNode.transform.position)));
+            }
+        }
+
+        return new List<FightAgentNode>() {startNode};
+    }
 
     void CheckLineOfSight()
     {
