@@ -30,10 +30,8 @@ public class FlightAgent : MonoBehaviour, IAgent
     [Header("Agent Cooldowns and Checks")]
     [SerializeField] float leapStrength;
     [SerializeField] float restCDTime;
-    [SerializeField] float detectionRange;
     [SerializeField] float obstacleDistance = 1.5f;
     [SerializeField] float avoidAngle = 45f;
-    [SerializeField] LayerMask wallLayer;
     [SerializeField] GameObject GameManager;
     public bool DoesPlayerHaveWeapon;
     float restingTime;
@@ -332,7 +330,6 @@ public class FlightAgent : MonoBehaviour, IAgent
         destination = targetPositon;
         MoveToDestination(destination);
     }
-}
     public void SetSpeedMultiplier(float multiplier)
     {
         speed *= multiplier;

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 public class FightAgent : MonoBehaviour, IAgent
 {
     //  --ACTIONS--
@@ -247,7 +248,7 @@ public class FightAgent : MonoBehaviour, IAgent
     }
     IEnumerator Attack()
     {
-        Debug.Log("Attacka");
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
 
         canAttack = false;
         yield return new WaitForSeconds(ATTACKCOOLDOWN);
