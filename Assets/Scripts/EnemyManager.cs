@@ -23,6 +23,9 @@ public class EnemyManager : MonoBehaviour
     [SerializeField] GameObject[] Waypoints;
     [SerializeField] LayerMask SightLayer;
 
+    [SerializeField] private Transform playerTransform;
+    [SerializeField] private GameObject[] startingAgents;
+
     void Update()
     {
         if (!PlayerIsHunting)
@@ -87,7 +90,7 @@ public class EnemyManager : MonoBehaviour
     //Alert remaining agents when one has died, change their characteristics depending on how many are alive
     //Flight agent is coded differently, action needs to be used
     //Using IAgent interface so i can call the agents uniformly without having to mess with yalls agents scripts
-    void AlertAgents(GameObject deadAgent = null)
+    public void AlertAgents(GameObject deadAgent = null)
     {
         if (deadAgent != null && Agents.Contains(deadAgent))
         {
@@ -297,6 +300,10 @@ public class EnemyManager : MonoBehaviour
     public void SetPlayerHunting(bool isHunting) 
     {
         PlayerIsHunting = isHunting;
+    }
+    public LinkedList<GameObject> GetAgentList()
+    {
+        return Agents;
     }
 
     //Cooldown between when the heat auction can be called again

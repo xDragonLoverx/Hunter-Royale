@@ -2,7 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-public class FreezeAgent : MonoBehaviour
+public class FreezeAgent : MonoBehaviour, IAgent
 {
     public enum AgentMode
     {
@@ -36,9 +36,14 @@ public class FreezeAgent : MonoBehaviour
     [Header("Target & References")]
     [SerializeField] private Transform playerTransform;
     [SerializeField] private Camera playerCamera;
+    [SerializeField] private EnemyManager enemyManager;
 
     private bool playerHasLineOfSight = false;
     private WaypointNode currentTargetNode;
+
+    private bool hasForcedDestination = false;
+    private Vector3 forcedDestination;
+    private float baseMoveSpeed;
 
     private readonly List<WaypointNode> allWaypoints = new List<WaypointNode>();
     private List<WaypointNode> currentPath = new List<WaypointNode>();
@@ -51,6 +56,7 @@ public class FreezeAgent : MonoBehaviour
 
     void Awake()
     {
+        baseMoveSpeed = moveSpeed;
         renderers = GetComponentsInChildren<MeshRenderer>();
         huntedAudioSource = GetComponent<AudioSource>();
 
@@ -316,6 +322,18 @@ public class FreezeAgent : MonoBehaviour
 
     private void RecalculatePath()
     {
+        if (hasForcedDestination)
+        {
+            if (Vector3.Distance(transform.position, forcedDestination) <= arrivalRadius * 2f)
+            {
+                hasForcedDestination = false;
+            }
+            else
+            {
+                return;
+            }
+        }
+
         WaypointNode goalNode = GetNearestWaypoint(playerTransform.position);
         if (goalNode == null) return;
 
@@ -477,5 +495,44 @@ public class FreezeAgent : MonoBehaviour
             }
         }
         return nearest;
+    }
+    public void SetDestination(Vector3 targetPosition)
+    {
+        hasForcedDestination = true;
+        forcedDestination = targetPosition;
+
+        WaypointNode startNode = (currentTargetNode != null) ? currentTargetNode : GetNearestWaypoint(transform.position);
+        WaypointNode goalNode = GetNearestWaypoint(targetPosition);
+        if (startNode != null && goalNode != null)
+        {
+            currentPath = FindAStarPath(startNode, goalNode);
+            pathIndex = 0;
+            if (currentPath.Count > 0) currentTargetNode = currentPath[0];
+        }
+    }
+
+    public void SetSpeedMultiplier(float multiplier)
+    {
+        moveSpeed = baseMoveSpeed * multiplier;
+    }
+
+    public void StartHunting()
+    {
+        hasForcedDestination = false;
+        currentMode = AgentMode.HUNTING;
+        OnModeChanged(AgentMode.HUNTING);
+        lastMode = AgentMode.HUNTING;
+    }
+
+    public void Die()
+    {
+        if (!gameObject.scene.isLoaded) return;
+
+        if (enemyManager != null)
+        {
+            enemyManager.AlertAgents(this.gameObject);
+        }
+
+        Destroy(gameObject);
     }
 }

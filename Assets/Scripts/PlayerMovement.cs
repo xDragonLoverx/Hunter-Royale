@@ -125,13 +125,9 @@ public class PlayerMovement : MonoBehaviour
         Collider[] Nearby = Physics.OverlapSphere(transform.position, range, EnemyLayer);
         foreach (Collider c in Nearby)
         {
-            if (c.gameObject.TryGetComponent(out FightAgent fightScript))
+            if (c.gameObject.TryGetComponent<IAgent>(out var agent))
             {
-                fightScript.OnAlertAgent?.Invoke(transform);
-            }
-            if (c.transform.parent.gameObject.name == "FawnAgent")
-            {
-                c.transform.parent.gameObject.GetComponent<FawnAgent>().Alert(transform);
+                agent.SetDestination(transform.position);
             }
         }
     }

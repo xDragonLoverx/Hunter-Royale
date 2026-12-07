@@ -5,8 +5,9 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
+using static UnityEditor.FilePathAttribute;
 
-public class FawnAgent : MonoBehaviour
+public class FawnAgent : MonoBehaviour, IAgent
 {
     enum BehaviorMode
     {
@@ -15,7 +16,7 @@ public class FawnAgent : MonoBehaviour
     BehaviorMode Mode;
 
     Transform[] Waypoints;
-    Transform CurrentWaypoint;
+    Vector3 CurrentWaypoint;
 
     GameObject Player;
     int[] KillChoices;
@@ -29,17 +30,20 @@ public class FawnAgent : MonoBehaviour
 
     [SerializeField] FawnNavigation Agent;
     [SerializeField] LayerMask SightLayer;
+
+    GameObject GameManager;
     private void Start()
     {
         Player = GameObject.Find("Player");
         Canvas = GameObject.Find("Canvas");
+        GameManager = GameObject.Find("EnemyManager");
         Waypoints = new Transform[9];
         for (int i = 0; i < Waypoints.Length; i++)
         {
             Waypoints[i] = GameObject.Find($"FawnWaypoint{i}").transform;
         }
 
-        CurrentWaypoint = transform;
+        CurrentWaypoint = transform.position;
         Mode = BehaviorMode.Searching;
         FindNewWaypoint();
 
@@ -51,7 +55,7 @@ public class FawnAgent : MonoBehaviour
         switch (Mode)
         {
             case BehaviorMode.Searching:
-                if (Vector3.Distance(transform.position, CurrentWaypoint.position) < 3)
+                if (Vector3.Distance(transform.position, CurrentWaypoint) < 3)
                 {
                     FindNewWaypoint();
                 }
@@ -79,12 +83,12 @@ public class FawnAgent : MonoBehaviour
                     else
                     {
                         Mode = BehaviorMode.Searching;
-                        CurrentWaypoint.position = Player.transform.position;
+                        CurrentWaypoint = Player.transform.position;
                     }
                 }
                     break;
             case BehaviorMode.Fleeing:
-                if (Vector3.Distance(transform.position, CurrentWaypoint.position) < 3)
+                if (Vector3.Distance(transform.position, CurrentWaypoint) < 3)
                 {
                     FindNewWaypoint();
                 }
@@ -93,28 +97,28 @@ public class FawnAgent : MonoBehaviour
     }
     void FindNewWaypoint()
     {
-        Transform bestChoice = CurrentWaypoint;
+        Vector3 bestChoice = CurrentWaypoint;
         if (Mode == BehaviorMode.Fleeing)
         { bestChoice = ChooseWaypoint("Fleeing"); }
         else
         { bestChoice = ChooseWaypoint("Chasing"); }
         CurrentWaypoint = bestChoice;
-        Agent.SetDestination(CurrentWaypoint.position);
+        Agent.SetDestination(CurrentWaypoint);
     }
-    Transform ChooseWaypoint(string destination)
+    Vector3 ChooseWaypoint(string destination)
     {
         float closest = 9999;
         float furthest = 0;
-        Transform bestChoice = CurrentWaypoint;
+        Vector3 bestChoice = CurrentWaypoint;
         foreach (Transform t in Waypoints)
         {
-            if ( t != CurrentWaypoint)
+            if ( t.position != CurrentWaypoint)
             {
                 if (destination == "Chasing")
                 {
                     if (Vector3.Distance(transform.position, t.position) + Vector3.Distance(Player.transform.position, t.position) < closest)
                     {
-                        bestChoice = t;
+                        bestChoice = t.position;
                         closest = Vector3.Distance(transform.position, t.position) + Vector3.Distance(Player.transform.position, t.position);
                     }
                 }
@@ -122,7 +126,7 @@ public class FawnAgent : MonoBehaviour
                 {
                     if (Vector3.Distance(Player.transform.position, t.position) - Vector3.Distance(transform.position, t.position) > furthest)
                     {
-                        bestChoice = t;
+                        bestChoice = t.position;
                         furthest = Vector3.Distance(Player.transform.position, t.position) - Vector3.Distance(transform.position, t.position);
                     }
                 }
@@ -130,7 +134,7 @@ public class FawnAgent : MonoBehaviour
                 {
                     if (Vector3.Distance(Player.transform.position, t.position) > furthest)
                     {
-                        bestChoice = t;
+                        bestChoice = t.position;
                         furthest = Vector3.Distance(Player.transform.position, t.position);
                     }
                 }
@@ -180,14 +184,20 @@ public class FawnAgent : MonoBehaviour
                 GameObject.Find("Directional Light").GetComponent<Light>().intensity = 0;
                 break;
             case 2:
-                GameObject.Find("Fight Agent").GetComponent<FightAgent>().OnAlertAgent?.Invoke(transform);
-                GameObject.Find("FlightAgent").GetComponent<FlightAgent>().Alert(Player.transform.position);
+                LinkedList<GameObject> OtherAgents = GameManager.GetComponent<EnemyManager>().GetAgentList();
+                foreach (GameObject agentObj in OtherAgents)
+                {
+                    if (agentObj.TryGetComponent<IAgent>(out var agent))
+                    {
+                        agent.SetDestination(transform.position);
+                    }
+                }
                 break;
         }
         Destroy(ThisKillScreen);
-        Transform furthestPoint = ChooseWaypoint("Teleporting");
+        Vector3 furthestPoint = ChooseWaypoint("Teleporting");
         Agent.enabled = false;
-        GetComponent<Rigidbody>().position = new Vector3(furthestPoint.position.x, transform.position.y, furthestPoint.position.z);
+        GetComponent<Rigidbody>().position = new Vector3(furthestPoint.x, transform.position.y, furthestPoint.z);
         Agent.enabled = true;
         Mode = BehaviorMode.Searching;
         FindNewWaypoint();
@@ -217,6 +227,12 @@ public class FawnAgent : MonoBehaviour
         }
         else
         {
+            if (!gameObject.scene.isLoaded) return;
+
+            if (GameManager != null)
+            {
+                GameManager.GetComponent<EnemyManager>().AlertAgents(this.gameObject);
+            }
             Destroy(gameObject);
         }
     }
@@ -241,24 +257,27 @@ public class FawnAgent : MonoBehaviour
         }
         Debug.Log(ThisBargainScreen);
         Destroy(ThisBargainScreen);
-        Transform furthestPoint = ChooseWaypoint("Teleporting");
+        Vector3 furthestPoint = ChooseWaypoint("Teleporting");
         Agent.enabled = false;
-        GetComponent<Rigidbody>().position = new Vector3(furthestPoint.position.x, transform.position.y, furthestPoint.position.z);
+        GetComponent<Rigidbody>().position = new Vector3(furthestPoint.x, transform.position.y, furthestPoint.z);
         Agent.enabled = true;
         Mode = BehaviorMode.Fleeing;
         FindNewWaypoint();
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
     }
-    public void Alert(Transform location)
+    public void SetDestination(Vector3 targetPosition)
     {
-        Debug.Log("Alerted");
         if (Mode != BehaviorMode.Fleeing)
         {
             if (Mode == BehaviorMode.Searching) { Mode = BehaviorMode.Chasing; }
-            Agent.SetDestination(location.position);
-            CurrentWaypoint = location;
+            Agent.SetDestination(targetPosition);
+            CurrentWaypoint = targetPosition;
         }
+    }
+    public void SetSpeedMultiplier(float speedMultiplier)
+    {
+        Agent.SetSpeed(speedMultiplier);
     }
     public void StartFleeing()
     {
@@ -270,6 +289,11 @@ public class FawnAgent : MonoBehaviour
         Player.GetComponent<PlayerMovement>().SetSpeedModifier(1);
 
         Mode = BehaviorMode.Fleeing;
+        FindNewWaypoint();
+    }
+    public void StartHunting()
+    {
+        Mode = BehaviorMode.Searching;
         FindNewWaypoint();
     }
 }

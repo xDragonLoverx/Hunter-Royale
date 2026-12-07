@@ -7,7 +7,7 @@ make sure that agent works
 */
 public enum Behavior{Hunted, Hunting, Wandering}
 
-public class FlightAgent : MonoBehaviour
+public class FlightAgent : MonoBehaviour, IAgent
 {
     [Header("Agent Behavior")]
     [SerializeField] Behavior behavior;
@@ -30,6 +30,11 @@ public class FlightAgent : MonoBehaviour
     [Header("Agent Cooldowns and Checks")]
     [SerializeField] float leapStrength;
     [SerializeField] float restCDTime;
+    [SerializeField] float detectionRange;
+    [SerializeField] float obstacleDistance = 1.5f;
+    [SerializeField] float avoidAngle = 45f;
+    [SerializeField] LayerMask wallLayer;
+    [SerializeField] GameObject GameManager;
     public bool DoesPlayerHaveWeapon;
     float restingTime;
     bool isResting;
@@ -322,9 +327,28 @@ public class FlightAgent : MonoBehaviour
     {
         behavior = newBehavior;
     }
-    public void Alert(Vector3 position)
+    public void SetDestination(Vector3 targetPositon)
     {
-        destination = position;
+        destination = targetPositon;
         MoveToDestination(destination);
+    }
+}
+    public void SetSpeedMultiplier(float multiplier)
+    {
+        speed *= multiplier;
+    }
+    public void StartHunting()
+    {
+        ToggleBehavior(Behavior.Hunting);
+    }
+    public void Die()
+    {
+        if (!gameObject.scene.isLoaded) return;
+
+        if (GameManager != null)
+        {
+            GameManager.GetComponent<EnemyManager>().AlertAgents(this.gameObject);
+        }
+        Destroy(gameObject);
     }
 }
