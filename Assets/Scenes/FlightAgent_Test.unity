@@ -587,7 +587,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 886882591}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Orientation
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -670,7 +670,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1007657018}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: CameraPos
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -808,7 +808,7 @@ GameObject:
   - component: {fileID: 1444448117}
   - component: {fileID: 1444448116}
   - component: {fileID: 1444448115}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: PlayerObj
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -947,9 +947,9 @@ GameObject:
   - component: {fileID: 1601767393}
   - component: {fileID: 1601767392}
   - component: {fileID: 1601767394}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Player
-  m_TagString: Untagged
+  m_TagString: Player
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -990,7 +990,7 @@ Transform:
   m_GameObject: {fileID: 1601767391}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 1, z: 0}
+  m_LocalPosition: {x: 11.62, y: 1, z: -11.74}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
@@ -1023,6 +1023,9 @@ MonoBehaviour:
     m_Bits: 0
   StepSoundRange: 0
   StepTime: 0
+  AttackTime: 0
+  ShotHome: {fileID: 0}
+  Projectile: {fileID: 0}
 --- !u!1 &1623993292 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 1864341436278986159, guid: e667dacc4e049c74bbfb716fff14e9db, type: 3}
@@ -1442,7 +1445,7 @@ PrefabInstance:
       objectReference: {fileID: 1601767391}
     - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: behavior
-      value: 0
+      value: 2
       objectReference: {fileID: 0}
     - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: playerTransform
@@ -1462,7 +1465,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6321487225071840605, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 12
+      value: 11.92
       objectReference: {fileID: 0}
     - target: {fileID: 6321487225071840605, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: m_LocalPosition.y
@@ -1470,7 +1473,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6321487225071840605, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 0
+      value: -0.84
       objectReference: {fileID: 0}
     - target: {fileID: 6321487225071840605, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: m_LocalRotation.w

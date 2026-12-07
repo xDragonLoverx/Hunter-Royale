@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 /*
 TODO:
@@ -30,11 +31,7 @@ public class FlightAgent : MonoBehaviour, IAgent
     [Header("Agent Cooldowns and Checks")]
     [SerializeField] float leapStrength;
     [SerializeField] float restCDTime;
-    [SerializeField] float detectionRange;
-    [SerializeField] float obstacleDistance = 1.5f;
-    [SerializeField] float avoidAngle = 45f;
-    [SerializeField] LayerMask wallLayer;
-    [SerializeField] GameObject GameManager;
+     [SerializeField] GameObject GameManager;
     public bool DoesPlayerHaveWeapon;
     float restingTime;
     bool isResting;
@@ -57,6 +54,10 @@ public class FlightAgent : MonoBehaviour, IAgent
             {
                 ToggleRest();
             }
+        }
+        if (Vector3.Distance(transform.position, playerTransform.position) <= 1.6f && !DoesPlayerHaveWeapon)
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
         }
     }
 
@@ -103,6 +104,10 @@ public class FlightAgent : MonoBehaviour, IAgent
         {
             ToggleBehavior(Behavior.Wandering);
         }
+        else if (distance <= 1.6f)
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
         else if(distance <= 5f)
         {
             //perform leap attack
@@ -130,6 +135,10 @@ public class FlightAgent : MonoBehaviour, IAgent
         }
         MoveToDestination(destination);
         distance = Vector3.Distance(transform.position, destination);
+        if (Vector3.Distance(transform.position, playerTransform.position) <= 1.6f && !DoesPlayerHaveWeapon)
+        {
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
         if(distance <= 5f)
         {
             //Debug.Log("Reached Distance");
@@ -301,13 +310,17 @@ public class FlightAgent : MonoBehaviour, IAgent
         {
             return;
         }
+
+        Vector3 directionToPlayer = (playerTransform.position - transform.position).normalized;
+
         RaycastHit hit;
-        //Debug.DrawRay(transform.position, transform.forward * 15f, Color.red, 0.1f);
-        if (Physics.Raycast(transform.position, transform.forward, out hit, 15f))
+        Debug.DrawRay(transform.position, directionToPlayer * detectionRange, Color.red, 0.1f);
+        if (Physics.SphereCast(transform.position, agentRadius, directionToPlayer, out hit, detectionRange))
         {
             
-            if (hit.collider.CompareTag("Player"))
+            if (hit.collider.gameObject.layer == player.layer)
             {
+                Debug.Log("Hit");
                 if (!DoesPlayerHaveWeapon)
                 {
                     Debug.Log("Flight Agent changing to Hunting");
@@ -332,7 +345,6 @@ public class FlightAgent : MonoBehaviour, IAgent
         destination = targetPositon;
         MoveToDestination(destination);
     }
-}
     public void SetSpeedMultiplier(float multiplier)
     {
         speed *= multiplier;
@@ -351,4 +363,6 @@ public class FlightAgent : MonoBehaviour, IAgent
         }
         Destroy(gameObject);
     }
+
+    
 }
