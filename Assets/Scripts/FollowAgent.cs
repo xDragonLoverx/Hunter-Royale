@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.SocialPlatforms.Impl;
 
 public class FollowAgent : MonoBehaviour, IAgent
@@ -365,7 +366,7 @@ public class FollowAgent : MonoBehaviour, IAgent
 
     public void Attack()
     {
-        Debug.Log("Follow Agent attacks player.");
+        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 
     public void Attacked(int dmg)

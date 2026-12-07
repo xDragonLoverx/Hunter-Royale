@@ -31,7 +31,7 @@ public class FlightAgent : MonoBehaviour, IAgent
     [Header("Agent Cooldowns and Checks")]
     [SerializeField] float leapStrength;
     [SerializeField] float restCDTime;
-     [SerializeField] GameObject GameManager;
+    [SerializeField] GameObject GameManager;
     public bool DoesPlayerHaveWeapon;
     float restingTime;
     bool isResting;
