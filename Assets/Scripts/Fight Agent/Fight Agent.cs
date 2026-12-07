@@ -26,7 +26,6 @@ public class FightAgent : MonoBehaviour
     [SerializeField] LayerMask destructibleObstacleLayerMask;
 
     Transform player;
-    List<Vector3> pointsOfInterest = new List<Vector3>();
     List<FightAgentNode> allNodes = new List<FightAgentNode>();
     List<FightAgentNode> currentPath = new List<FightAgentNode>();
 
@@ -36,15 +35,20 @@ public class FightAgent : MonoBehaviour
     const float ROTATESPEED = 10f;
     const float MINIDLETIME = 3f;
     const float MAXIDLETIME = 5f;
-    const float MAXFLEEDISTANCE = 1000f;
+    const float MAXFLEEDISTANCE = 25f;
     const float HEARINGCOOLDOWN = 5f;
     const float ATTACKCOOLDOWN = 1f;
+    const float REPATHCOOLDOWN = 2f;
 
+    FightAgentBehavior currentBehavior;
     bool isInHuntingMode = true;
     bool canSeePlayer;
     bool canListenForNoise = true;
+    bool canRepath = true;
     bool canAttack = true;
-    FightAgentBehavior currentBehavior;
+    bool shouldRotate = true;
+
+    FightAgentNode targetDestinationNode;
     Transform placeToLookAt;
 
     //  --GETTERS--
@@ -78,7 +82,8 @@ public class FightAgent : MonoBehaviour
     }
     void Start()
     {
-        placeToLookAt = player;
+        targetDestinationNode = allNodes[UnityEngine.Random.Range(0, allNodes.Count)];
+        currentPath = CreatePath(startNode: GetClosestNode(transform.position), endNode: targetDestinationNode);
     }
     void Update()
     {
@@ -88,7 +93,7 @@ public class FightAgent : MonoBehaviour
                 StartCoroutine(Roam());
                 break;
             case FightAgentBehavior.Investigating:
-                StartCoroutine(Investigate());
+                Investigate();
                 break;
             case FightAgentBehavior.Chasing:
                 Chase();
@@ -100,20 +105,24 @@ public class FightAgent : MonoBehaviour
                 DestroyObstacle();
                 break;
         }
-        StartCoroutine(LookAtTarget(placeToLookAt));
-
         if (currentPath.Count > 0)
         {
-            transform.position = Vector3.MoveTowards(transform.position, new Vector3(currentPath[0].transform.position.x, 0f, currentPath[0].transform.position.z), MOVESPEED * Time.deltaTime);
+            if (shouldRotate)
+            {
+                placeToLookAt = currentPath[0].transform;
+                StartCoroutine(LookAtTarget());
+            }
+            else
+            {
+                StopCoroutine(LookAtTarget());
+            }
+            transform.position = Vector3.MoveTowards(transform.position, new Vector3(currentPath[0].transform.position.x, currentPath[0].transform.position.y, currentPath[0].transform.position.z), MOVESPEED * Time.deltaTime);
             if (Vector3.Distance(transform.position, currentPath[0].transform.position) <= 0.1f)
             {
                 currentPath.RemoveAt(0);
             }
         }
-        else
-        {
-            currentPath = CreatePath();
-        }
+        CheckLineOfSight();
     }
 
     //  ===CUSTOM METHODS===
@@ -122,32 +131,40 @@ public class FightAgent : MonoBehaviour
 
     IEnumerator Roam()
     {
-        if (Vector3.Distance(transform.position, targetDestination) <= 0.1f)
+        if (Vector3.Distance(transform.position, targetDestinationNode.transform.position) <= 0.1f)
         {
             yield return new WaitForSeconds(UnityEngine.Random.Range(MINIDLETIME, MAXIDLETIME));
-            targetDestination = allNodes[UnityEngine.Random.Range(0, allNodes.Count)].transform.position;
-        }
-    }
-    IEnumerator Investigate()
-    {
-        if (pointsOfInterest.Count > 0)
-        {
-            if (Vector3.Distance(transform.position, pointsOfInterest[0]) <= 0.1f)
+            if (canRepath)
             {
-                pointsOfInterest.RemoveAt(0);
-                yield return new WaitForSeconds(UnityEngine.Random.Range(MINIDLETIME, MAXIDLETIME));
+                shouldRotate = false;
+                targetDestinationNode = allNodes[UnityEngine.Random.Range(0, allNodes.Count)];
+                currentPath = CreatePath(startNode: GetClosestNode(transform.position), endNode: targetDestinationNode);
+                shouldRotate = true;
             }
         }
-        else
+    }
+    void Investigate()
+    {
+        StopCoroutine(Roam());
+        if (Vector3.Distance(transform.position, targetDestinationNode.transform.position) <= 0.1f)
         {
             currentBehavior = FightAgentBehavior.Roaming;
         }
+
     }
     void Chase()
     {
+        StopCoroutine(Roam());
+        if (canRepath)
+        {
+            shouldRotate = false;
+            targetDestinationNode = GetClosestNode(player.position);
+            currentPath = CreatePath(startNode: GetClosestNode(transform.position), endNode: targetDestinationNode);
+            shouldRotate = true;
+            StartCoroutine(RepathingCooldown());
+        }
         if (canSeePlayer)
         {
-            placeToLookAt = player;
             if(canAttack && Physics.CheckSphere(transform.position, 1.5f, playerLayerMask))
             {
                 StartCoroutine(Attack());
@@ -155,24 +172,37 @@ public class FightAgent : MonoBehaviour
         }
         else
         {
-            pointsOfInterest.Insert(0, player.position);
-            if(pointsOfInterest.Count > 5)
-            {
-                pointsOfInterest.RemoveAt(pointsOfInterest.Count - 1);
-            }
             currentBehavior = FightAgentBehavior.Investigating;
         }
     }
     void Flee()
     {
-        if (canSeePlayer && canAttack && Physics.CheckSphere(transform.position, 1.5f, playerLayerMask))
+        if (canAttack && Physics.CheckSphere(transform.position, 1.5f, playerLayerMask))
         {
-            //targetDestination = player.position;
+            if (canRepath)
+            {
+                shouldRotate = false;
+                targetDestinationNode = GetClosestNode(player.position);
+                currentPath = CreatePath(startNode: GetClosestNode(transform.position), endNode: targetDestinationNode);
+                shouldRotate = true;
+                StartCoroutine(RepathingCooldown());
+            }
             StartCoroutine(Attack());
         }
-        else if(Vector3.Distance(transform.position, player.position) > MAXFLEEDISTANCE)
+        else if(Math.Abs(Vector3.Distance(transform.position, player.position)) >= MAXFLEEDISTANCE)
         {
             currentBehavior = FightAgentBehavior.Roaming;
+        }
+        else
+        {
+            if (canRepath)
+            {
+                shouldRotate = false;
+                targetDestinationNode = GetFurthestNode(player.position);
+                currentPath = CreatePath(startNode: GetClosestNode(transform.position), endNode: targetDestinationNode);
+                shouldRotate = true;
+                StartCoroutine(RepathingCooldown());
+            }
         }
     }
     void DestroyObstacle()
@@ -193,10 +223,41 @@ public class FightAgent : MonoBehaviour
 
     //  -Navigation-
 
+    FightAgentNode GetClosestNode(Vector3 targetDestination)
+    {
+        FightAgentNode closestNode = null;
+        float shortestDistance = float.MaxValue;
+        foreach(FightAgentNode node in allNodes)
+        {
+            float distanceToCompare = Math.Abs(Vector3.Distance(targetDestination, node.transform.position));
+            if(distanceToCompare < shortestDistance)
+            {
+                shortestDistance = distanceToCompare;
+                closestNode = node;
+            }
+        }
+        return closestNode;
+    }
+    FightAgentNode GetFurthestNode(Vector3 targetDestination)
+    {
+        FightAgentNode furthestNode = null;
+        float furthestDistance = float.MinValue;
+        foreach(FightAgentNode node in allNodes)
+        {
+            float distanceToCompare = Math.Abs(Vector3.Distance(targetDestination, node.transform.position));
+            if(distanceToCompare > furthestDistance)
+            {
+                furthestDistance = distanceToCompare;
+                furthestNode = node;
+            }
+        }
+        return furthestNode;
+    }
     List<FightAgentNode> CreatePath(FightAgentNode startNode, FightAgentNode endNode)
     {
         //  -Setup-
-        foreach(FightAgentNode node in allNodes)
+        currentPath.Clear();
+        foreach (FightAgentNode node in allNodes)
         {
             node.OnSetGScore?.Invoke(float.MaxValue);
             node.OnSetHScore?.Invoke(Math.Abs(Vector3.Distance(node.transform.position, endNode.transform.position)));
@@ -250,7 +311,6 @@ public class FightAgent : MonoBehaviour
                 connectedNode.OnSetHScore?.Invoke(Math.Abs(Vector3.Distance(connectedNode.transform.position, endNode.transform.position)));
             }
         }
-
         return new List<FightAgentNode>() {startNode};
     }
 
@@ -276,7 +336,10 @@ public class FightAgent : MonoBehaviour
                 if (hitInfo.transform.tag.Equals("Destructible Obstacle") && isInHuntingMode)
                 {
                     currentBehavior = FightAgentBehavior.DestroyingObstacle;
-                    placeToLookAt = hitInfo.transform;
+                    shouldRotate = false;
+                    targetDestinationNode = GetClosestNode(hitInfo.transform.position);
+                    currentPath = CreatePath(startNode: GetClosestNode(transform.position), endNode: targetDestinationNode);
+                    shouldRotate = true;
                 }
             }
         }
@@ -288,18 +351,23 @@ public class FightAgent : MonoBehaviour
     {
         if (canListenForNoise && (currentBehavior == FightAgentBehavior.Roaming || currentBehavior == FightAgentBehavior.Investigating))
         {
-            Debug.Log("Whoa something here");
-
-            pointsOfInterest.Insert(0, objectOfInterest.position);
-            if(pointsOfInterest.Count > 5)
+            StopCoroutine(Roam());
+            if (isInHuntingMode)
             {
-                pointsOfInterest.RemoveAt(pointsOfInterest.Count - 1);
+                currentBehavior = FightAgentBehavior.Investigating;
+                shouldRotate = false;
+                targetDestinationNode = GetClosestNode(objectOfInterest.position);
+                currentPath = CreatePath(startNode: GetClosestNode(transform.position), endNode: targetDestinationNode);
+                shouldRotate = true;
             }
-            currentBehavior = FightAgentBehavior.Investigating;
+            else
+            {
+                currentBehavior = FightAgentBehavior.Fleeing;
+            }
             StartCoroutine(HearingCooldown());
         }
     }
-    IEnumerator LookAtTarget(Transform placeToLookAt)
+    IEnumerator LookAtTarget()
     {
         Quaternion lookRotation = Quaternion.LookRotation(placeToLookAt.position - transform.position);
         float progress = 0f;
@@ -317,5 +385,11 @@ public class FightAgent : MonoBehaviour
         canListenForNoise = false;
         yield return new WaitForSeconds(HEARINGCOOLDOWN);
         canListenForNoise = true;
+    }
+    IEnumerator RepathingCooldown()
+    {
+        canRepath = false;
+        yield return new WaitForSeconds(REPATHCOOLDOWN);
+        canRepath = true;
     }
 }
