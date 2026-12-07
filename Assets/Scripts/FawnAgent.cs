@@ -5,7 +5,6 @@ using Unity.VisualScripting;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
-using static UnityEditor.FilePathAttribute;
 
 public class FawnAgent : MonoBehaviour, IAgent
 {
