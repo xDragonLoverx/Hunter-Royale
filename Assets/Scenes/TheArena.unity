@@ -10523,7 +10523,7 @@ MonoBehaviour:
     m_Bits: 512
   StepSoundRange: 5
   StepTime: 100
-  AttackTime: 0
+  AttackTime: 75
   ShotHome: {fileID: 1611869794}
   Projectile: {fileID: 4721762866135266416, guid: f18bc7665328b5846a4fa7244909083b, type: 3}
 --- !u!1001 &1603681078
