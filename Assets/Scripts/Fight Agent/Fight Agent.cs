@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
-public class FightAgent : MonoBehaviour
+public class FightAgent : MonoBehaviour, IAgent
 {
     //  --ACTIONS--
 
@@ -32,7 +32,6 @@ public class FightAgent : MonoBehaviour
     //  --VALUES--
 
     const float MOVESPEED = 5f;
-    const float ROTATESPEED = 10f;
     const float MINIDLETIME = 3f;
     const float MAXIDLETIME = 5f;
     const float MAXFLEEDISTANCE = 25f;
@@ -41,6 +40,7 @@ public class FightAgent : MonoBehaviour
     const float REPATHCOOLDOWN = 2f;
 
     FightAgentBehavior currentBehavior;
+    float speedModifier = 1f;
     bool isInHuntingMode = true;
     bool canSeePlayer;
     bool canListenForNoise = true;
@@ -49,7 +49,6 @@ public class FightAgent : MonoBehaviour
     bool shouldRotate = true;
 
     FightAgentNode targetDestinationNode;
-    Transform placeToLookAt;
 
     //  --GETTERS--
 
@@ -109,20 +108,47 @@ public class FightAgent : MonoBehaviour
         {
             if (shouldRotate)
             {
-                placeToLookAt = currentPath[0].transform;
-                StartCoroutine(LookAtTarget());
+                transform.LookAt(currentPath[0].transform);
             }
-            else
-            {
-                StopCoroutine(LookAtTarget());
-            }
-            transform.position = Vector3.MoveTowards(transform.position, new Vector3(currentPath[0].transform.position.x, currentPath[0].transform.position.y, currentPath[0].transform.position.z), MOVESPEED * Time.deltaTime);
+            transform.position = Vector3.MoveTowards(transform.position, new Vector3(currentPath[0].transform.position.x, currentPath[0].transform.position.y, currentPath[0].transform.position.z), MOVESPEED * speedModifier * Time.deltaTime);
             if (Vector3.Distance(transform.position, currentPath[0].transform.position) <= 0.1f)
             {
                 currentPath.RemoveAt(0);
             }
         }
         CheckLineOfSight();
+    }
+
+    //  ===INTERFACE METHODS==
+
+    public void Die()
+    {
+        EnemyManager enemyManager = FindAnyObjectByType<EnemyManager>();
+        if(enemyManager != null)
+        {
+            enemyManager.AlertAgents(this.gameObject);
+        }
+        StopAllCoroutines();
+        onAlertAgent = null;
+        onBecomeHunted = null;
+        Destroy(gameObject);
+    }
+    public void StartHunting()
+    {
+        onBecomeHunted?.Invoke();
+    }
+    public void SetDestination(Vector3 destination)
+    {
+        StopCoroutine(Roam());
+        currentBehavior = FightAgentBehavior.Investigating;
+        shouldRotate = false;
+        targetDestinationNode = GetClosestNode(destination);
+        currentPath = CreatePath(startNode: GetClosestNode(transform.position), endNode: targetDestinationNode);
+        shouldRotate = true;
+    }
+    public void SetSpeedMultiplier(float value)
+    {
+        speedModifier = value;
     }
 
     //  ===CUSTOM METHODS===
@@ -148,7 +174,14 @@ public class FightAgent : MonoBehaviour
         StopCoroutine(Roam());
         if (Vector3.Distance(transform.position, targetDestinationNode.transform.position) <= 0.1f)
         {
-            currentBehavior = FightAgentBehavior.Roaming;
+            if (isInHuntingMode)
+            {
+                currentBehavior = FightAgentBehavior.Roaming;
+            }
+            else
+            {
+                currentBehavior = FightAgentBehavior.Fleeing;
+            }
         }
 
     }
@@ -366,19 +399,6 @@ public class FightAgent : MonoBehaviour
             }
             StartCoroutine(HearingCooldown());
         }
-    }
-    IEnumerator LookAtTarget()
-    {
-        Quaternion lookRotation = Quaternion.LookRotation(placeToLookAt.position - transform.position);
-        float progress = 0f;
-        while (progress < 1f)
-        {
-            transform.rotation = Quaternion.Slerp(transform.rotation, lookRotation, progress);
-            transform.eulerAngles = new Vector3(0f, transform.eulerAngles.y, transform.eulerAngles.z);
-            progress += Time.deltaTime * ROTATESPEED;
-            yield return null;
-        }
-        CheckLineOfSight();
     }
     IEnumerator HearingCooldown()
     {
