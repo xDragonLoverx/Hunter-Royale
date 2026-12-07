@@ -148,5 +148,5 @@ public class FawnNavigation : MonoBehaviour
     {
         NextPoint = FindNearbyNodes();
     }
-    public void SetSpeed(float speed) { MoveSpeed = speed; }   
+    public void SetSpeed(float speed) { MoveSpeed *= speed; }   
 }

@@ -9,7 +9,7 @@ Integrate script with main to fix conflicts
 */
 public enum Behavior{Hunted, Hunting, Wandering}
 
-public class FlightAgent : MonoBehaviour
+public class FlightAgent : MonoBehaviour, IAgent
 {
     [SerializeField] Behavior behavior;
     Rigidbody rb;
@@ -23,6 +23,7 @@ public class FlightAgent : MonoBehaviour
     [SerializeField] float obstacleDistance = 1.5f;
     [SerializeField] float avoidAngle = 45f;
     [SerializeField] LayerMask wallLayer;
+    [SerializeField] GameObject GameManager;
     public bool DoesPlayerHaveWeapon;
     float restingTime;
     bool isResting;
@@ -292,9 +293,27 @@ public class FlightAgent : MonoBehaviour
     {
         behavior = newBehavior;
     }
-    public void Alert(Vector3 position)
+    public void SetDestination(Vector3 targetPositon)
     {
-        destination = position;
+        destination = targetPositon;
         MoveToDestination(destination);
+    }
+    public void SetSpeedMultiplier(float multiplier)
+    {
+        speed *= multiplier;
+    }
+    public void StartHunting()
+    {
+        ToggleBehavior(Behavior.Hunting);
+    }
+    public void Die()
+    {
+        if (!gameObject.scene.isLoaded) return;
+
+        if (GameManager != null)
+        {
+            GameManager.GetComponent<EnemyManager>().AlertAgents(this.gameObject);
+        }
+        Destroy(gameObject);
     }
 }

@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.SocialPlatforms.Impl;
 
-public class FollowAgent : MonoBehaviour
+public class FollowAgent : MonoBehaviour, IAgent
 {
 
     public enum mode
@@ -51,6 +51,7 @@ public class FollowAgent : MonoBehaviour
 
 
     Transform currWaypoint;
+    [SerializeField] GameObject GameManager;
 
 
     void Start()
@@ -380,18 +381,28 @@ public class FollowAgent : MonoBehaviour
     }
     public void Die()
     {
-        Debug.Log("Folow Agent has died.");
+        if (!gameObject.scene.isLoaded) return;
 
-        Destroy(this.gameObject);
+        if (GameManager != null)
+        {
+            GameManager.GetComponent<EnemyManager>().AlertAgents(this.gameObject);
+        }
+        Destroy(gameObject);
     }
     public void StartFleeing()
     {
         currMode = mode.Hunted;
     }
-    
-    /*public bool Alert()
+    public void StartHunting()
     {
-        //
+        currMode = mode.Hunting;
     }
-    */
+    public void SetSpeedMultiplier(float multiplier)
+    {
+        moveSpeed *= multiplier;
+    }
+    public void SetDestination(Vector3 targetPosition)
+    {
+
+    }
 }

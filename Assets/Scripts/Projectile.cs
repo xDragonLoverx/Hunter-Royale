@@ -15,21 +15,9 @@ public class Projectile : MonoBehaviour
     {
         if (collision.gameObject.layer == 9)
         {
-            if (collision.gameObject.name == "FawnAgent")
+            if (collision.gameObject.TryGetComponent<IAgent>(out var agent))
             {
-                collision.gameObject.GetComponent<FawnAgent>().Die();
-            }
-            else if (collision.gameObject.name == "FollowAgent")
-            {
-                collision.gameObject.GetComponent<FollowAgent>().Die();
-            }
-            else if (collision.gameObject.name == "FreezeAgent")
-            {
-                Destroy(collision.gameObject.transform.parent.gameObject);
-            }
-            else
-            {
-                Destroy(collision.gameObject);
+                agent.Die();
             }
         }
         Destroy(gameObject);

@@ -184,8 +184,14 @@ public class FawnAgent : MonoBehaviour, IAgent
                 GameObject.Find("Directional Light").GetComponent<Light>().intensity = 0;
                 break;
             case 2:
-                GameObject.Find("Fight Agent").GetComponent<FightAgent>().OnAlertAgent?.Invoke(transform);
-                GameObject.Find("FlightAgent").GetComponent<FlightAgent>().Alert(Player.transform.position);
+                LinkedList<GameObject> OtherAgents = GameManager.GetComponent<EnemyManager>().GetAgentList();
+                foreach (GameObject agentObj in OtherAgents)
+                {
+                    if (agentObj.TryGetComponent<IAgent>(out var agent))
+                    {
+                        agent.SetDestination(transform.position);
+                    }
+                }
                 break;
         }
         Destroy(ThisKillScreen);

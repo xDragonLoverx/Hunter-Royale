@@ -1479,6 +1479,10 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 0}
+    - target: {fileID: 6325425013516061731, guid: 5e00847924b7f9647aa494daf4941840, type: 3}
+      propertyPath: GameManager
+      value: 
+      objectReference: {fileID: 715478102}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -9668,6 +9672,10 @@ PrefabInstance:
       propertyPath: behavior
       value: 2
       objectReference: {fileID: 0}
+    - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
+      propertyPath: GameManager
+      value: 
+      objectReference: {fileID: 715478102}
     - target: {fileID: 1404601382959640394, guid: 9878f8fd5362ba54aa76ac2befba9ae2, type: 3}
       propertyPath: playerTransform
       value: 

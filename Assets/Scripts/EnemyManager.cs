@@ -301,6 +301,10 @@ public class EnemyManager : MonoBehaviour
     {
         PlayerIsHunting = isHunting;
     }
+    public LinkedList<GameObject> GetAgentList()
+    {
+        return Agents;
+    }
 
     //Cooldown between when the heat auction can be called again
     private IEnumerator HeatAuctionCooldown()
