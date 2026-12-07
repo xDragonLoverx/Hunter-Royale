@@ -10516,7 +10516,7 @@ MonoBehaviour:
   StepSoundRange: 5
   StepTime: 100
   AttackTime: 0
-  ShotHome: {fileID: 0}
+  ShotHome: {fileID: 1007657018}
   Projectile: {fileID: 4721762866135266416, guid: f18bc7665328b5846a4fa7244909083b, type: 3}
 --- !u!1001 &1603681078
 PrefabInstance:
