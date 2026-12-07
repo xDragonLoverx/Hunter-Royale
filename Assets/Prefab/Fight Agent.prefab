@@ -131,9 +131,9 @@ MonoBehaviour:
   playerLayerMask:
     serializedVersion: 2
     m_Bits: 1024
-  obstacleLayerMask:
+  destructibleObstacleLayerMask:
     serializedVersion: 2
-    m_Bits: 2048
+    m_Bits: 4096
 --- !u!1 &4992998190834152884
 GameObject:
   m_ObjectHideFlags: 0
